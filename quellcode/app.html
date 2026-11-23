@@ -535,8 +535,12 @@ html.tv.hide-cursor body, html.tv.hide-cursor body * { cursor: none !important; 
 .tv-full tr.top1 td { color: #f3d38f; font-weight: 800; }
 .tv-full .plus { color: #9fe0b5; font-size: .75em; }
 .tv-full .podium { display: flex; align-items: flex-end; gap: 2vw; }
+.tv-full .rest { display: flex; gap: 4vw; align-items: flex-start; }
+.tv-full .rest table { min-width: 30vw; font-size: 3vh; }
+.tv-full .rest tr.more td { color: #a9d4bc; border-bottom: 0; font-style: italic; }
 .tv-full .step { width: 18vw; text-align: center; }
 .tv-full .step .who { font-size: 3.6vh; font-weight: 800; margin-bottom: 1vh; }
+.tv-full .step .who .more { font-size: 2.4vh; font-weight: 600; color: #a9d4bc; margin-top: .4vh; }
 .tv-full .step .pts { font-size: 2.6vh; color: #a9d4bc; margin-bottom: 1vh; }
 .tv-full .step .block { background: #2c5a45; color: #dff3e7; font-size: 8vh; font-weight: 800; border-radius: 1vh 1vh 0 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 1vh; }
 .tv-full .step.s1 .block { height: 26vh; background: #5a9a7a; }
@@ -1031,11 +1035,21 @@ if (IS_TV) {
     const podium = [2, 1, 3].map(rank => {
       const names = rows.filter(r => r.rank === rank && r.total > 0);
       if (!names.length) return `<div class="step s${rank} empty"></div>`;
-      return `<div class="step s${rank}"><div class="who">${names.map(r => esc(r.name)).join('<br>')}</div>
+      // bei Gleichstand höchstens 3 Namen pro Stufe, sonst passt das Bild nicht auf den Fernseher
+      const who = names.slice(0, 3).map(r => esc(r.name)).join('<br>') + (names.length > 3 ? `<div class="more">+ ${names.length - 3} weitere</div>` : '');
+      return `<div class="step s${rank}"><div class="who">${who}</div>
         <div class="pts">${names[0].total} P.</div><div class="block">${rank}</div></div>`;
     }).join('');
-    const rest = rows.filter(r => r.rank > 3 || r.total === 0).map(r => `<tr><td class="r">${r.rank}.</td><td>${esc(r.name)}</td><td class="r">${r.total}</td></tr>`).join('');
-    return `<h1>Endergebnis</h1><div class="podium">${podium}</div>${rest ? `<table>${rest}</table>` : ''}`;
+    // ab Platz 4: zwei Spalten mit je höchstens FINAL_ROWS Zeilen, der Rest als „… und n weitere“
+    const FINAL_ROWS = 5;
+    const all = rows.filter(r => r.rank > 3 || r.total === 0);
+    const fits = all.length <= 2 * FINAL_ROWS;
+    const shown = fits ? all : all.slice(0, 2 * FINAL_ROWS - 1);
+    const row = r => `<tr><td class="r">${r.rank}.</td><td>${esc(r.name)}</td><td class="r">${r.total}</td></tr>`;
+    const half = Math.ceil(shown.length / 2);
+    const cols = (shown.length > FINAL_ROWS ? [shown.slice(0, half), shown.slice(half)] : [shown])
+      .map((c, i, a) => `<table>${c.map(row).join('')}${!fits && i === a.length - 1 ? `<tr class="more"><td></td><td colspan="2">… und ${all.length - shown.length} weitere</td></tr>` : ''}</table>`).join('');
+    return `<h1>Endergebnis</h1><div class="podium">${podium}</div>${shown.length ? `<div class="rest">${cols}</div>` : ''}`;
   }
   function tableHtml(q) {
     const rows = (q.rows || []).map(r => `<tr class="${r.rank === 1 && r.total > 0 ? 'top1' : ''}"><td class="r">${r.rank}.</td><td>${esc(r.name)}</td>
