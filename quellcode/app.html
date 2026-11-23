@@ -778,7 +778,7 @@ html.tv.fullscreen .tv-hint { opacity: 0; }
       <kbd>↑ / Pos1</kbd><span>zum Anfang</span>
       <kbd>↓ / Ende</kbd><span>zum Ende der aktuellen Variante</span>
       <kbd>F</kbd><span>Brett drehen (gilt auch für den TV)</span>
-      <kbd>P</kbd><span>TV einfrieren / wieder freigeben – zum heimlichen Vorausschauen</span>
+      <kbd>P</kbd><span>TV einfrieren / freigeben – zum heimlichen Vorausschauen</span>
       <kbd>E</kbd><span>Engine an/aus</span>
       <kbd>H</kbd><span>Variante, in der du gerade bist, zur Hauptvariante machen (die alte Hauptfortsetzung bleibt als Variante erhalten)</span>
       <kbd>Entf</kbd><span>eigenen (lila) Zug samt Fortsetzung löschen</span>
@@ -2035,7 +2035,7 @@ else {
     $('#frozenBanner').hidden = !S.frozen;
     $('#boardHolder').classList.toggle('frozen', S.frozen);
     $('#freezeBtn').classList.toggle('on', S.frozen);
-    $('#freezeBtn').innerHTML = S.frozen ? '<span class="bi">▶</span> TV wieder freigeben' : '<span class="bi">❄</span> TV einfrieren';
+    $('#freezeBtn').innerHTML = S.frozen ? '<span class="bi">▶</span> TV freigeben' : '<span class="bi">❄</span> TV einfrieren';
     updateTvStatus();
   }
   function tvConnected() { return Date.now() - tvSeen < 5000; }
