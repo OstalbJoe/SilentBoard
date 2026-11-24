@@ -2063,6 +2063,7 @@ else {
     updateTvStatus();
   }
   function tvConnected() { return Date.now() - tvSeen < 5000; }
+  let lastTvOn = false;
   function updateTvStatus() {
     const on = tvConnected();
     for (const d of [$('#tvDot'), $('#tvDot2')]) {
@@ -2071,6 +2072,8 @@ else {
     }
     $('#tvBtnText').textContent = on ? (S.frozen ? 'TV eingefroren' : 'TV verbunden') : 'TV-Fenster öffnen';
     $('#tvBtn').title = on ? 'Klicken: TV-Fenster schließen' : 'Öffnet ein zweites Fenster nur mit dem Brett – auf den Fernseher ziehen';
+    // Quiz-Bereich zeigt an, ob ein TV-Fenster offen ist
+    if (on !== lastTvOn) { lastTvOn = on; if (settings.mode === 'quiz') renderQuiz(); }
   }
   setInterval(updateTvStatus, 1000);
 
@@ -2484,13 +2487,14 @@ else {
     const pane = $('#paneQuiz');
     const freezeBtn = `<button data-act="freeze" class="frz ${S.frozen ? 'on' : ''}" title="TV behält die aktuelle Stellung, während du hier weiterklickst (P)">${S.frozen ? '<span class="bi">▶</span> Freigeben' : '<span class="bi">❄</span> Einfrieren'}</button>`;
     if (settings.mode !== 'quiz') return;
+    const tvOffRow = '<span>TV: kein TV-Fenster offen</span><span class="grow" style="flex:1"></span><button data-act="tv-open">TV-Fenster öffnen</button>';
     if (!QZ.avail) { pane.innerHTML = '<div class="qmid"><p>Das Quiz braucht das SilentBoard-Programm.</p></div>'; return; }
     const st = QZ.st;
     if (!QZ.connected || !st) { pane.innerHTML = '<div class="qmid"><p>Verbinde mit dem SilentBoard-Programm …</p></div>'; return; }
     if (!st.pool.open) {
       pane.innerHTML = `<div class="qmid"><div class="qhead">Einstellungen</div>${settingsHtml(false)}
         <button class="qbtn go open-room" data-act="open">Raum öffnen</button></div>
-        <div class="qtv"><span>TV: zeigt das Brett</span><span class="grow" style="flex:1"></span>${freezeBtn}</div>`;
+        <div class="qtv">${tvConnected() ? `<span>TV: zeigt das Brett</span><span class="grow" style="flex:1"></span>${freezeBtn}` : tvOffRow}</div>`;
       return;
     }
     const q = st.question, total = st.players.length;
@@ -2539,7 +2543,7 @@ else {
       mid.push(`<div class="mvlist">${rows || '<span>Keine Antworten</span>'}</div>`, playerTiles(st, q));
       tv = { cur: QZ.tvDone, opts: [['reveal', 'Lösung'], ['table', 'Tabelle'], ['board', 'Brett'], ['lobby', 'QR-Code']] };
     }
-    const tvRow = tv
+    const tvRow = !tvConnected() ? tvOffRow : tv
       ? `<span>TV:</span><div class="tvsel">${tv.opts.map(([k, l]) => `<button data-tv="${k}" class="${tv.cur === k ? 'on' : ''}">${l}</button>`).join('')}</div>${freezeBtn}`
       : `<span>TV: zeigt ${q && q.paused ? 'den QR-Code (Pause)' : q && q.status === 'closed' ? '„Auswertung läuft“' : 'die Frage'}</span><span class="grow" style="flex:1"></span>${freezeBtn}`;
     pane.innerHTML = `<div class="qbar">${bar.join('')}</div><div class="qmid">${mid.join('')}</div><div class="qtv">${tvRow}</div>`;
@@ -2561,6 +2565,7 @@ else {
     }
     else if (act === 'gear') { e.stopPropagation(); const box = $('#qzSet'); box.hidden = !box.hidden; if (!box.hidden) box.innerHTML = settingsHtml(true); }
     else if (act === 'mode-quiz') setMode('quiz');
+    else if (act === 'tv-open') openTv();
     else if (act === 'close-pool') { $('#qzSet').hidden = true; quizClosePool(); }
     else if (act === 'ask') quizAsk();
     else if (act === 'close') qsend({ t: 'close' });
