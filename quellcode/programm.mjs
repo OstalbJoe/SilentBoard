@@ -81,7 +81,7 @@ function trainerState() {
     pool: Q.pool ? { open: true, code: Q.code, port: Q.poolPort, addresses: lanAddresses() } : { open: false },
     players: standings(),
     question: q && {
-      id: q.id, fen: q.fen, side: q.side, deadline: q.deadline, status: q.status, gameUci: q.gameUci,
+      id: q.id, fen: q.fen, side: q.side, deadline: q.deadline, status: q.status, gameUci: q.gameUci, options: q.options,
       paused: !!q.paused, remaining: q.remaining,
       answers: Object.fromEntries([...q.answers].map(([id, a]) => [id, a])),
       results: q.results || null,
@@ -102,7 +102,7 @@ function playerState(p) {
   if (!q) return { ...base, phase: 'wait', cancelled: Q.cancelled, rounds: Q.history.length };
   const a = q.answers.get(p.id) || null;
   if (q.status === 'open' && q.paused) return { ...base, phase: 'paused', answer: a };
-  if (q.status === 'open') return { ...base, phase: 'question', question: { id: q.id, fen: q.fen, side: q.side, deadline: q.deadline }, answer: a };
+  if (q.status === 'open') return { ...base, phase: 'question', question: { id: q.id, fen: q.fen, side: q.side, deadline: q.deadline, options: q.options }, answer: a };
   if (q.status === 'closed') return { ...base, phase: 'closed', answer: a };
   const r = q.results && q.results.players[p.id];
   const res = q.results || {};
@@ -203,6 +203,7 @@ function onPlayerMessage(ws, raw) {
       let mv = null;
       try { mv = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined }); } catch { mv = null; }
       if (!mv) return;
+      if (q.options && !q.options.some(o => o.uci === mv.from + mv.to + (mv.promotion || ''))) return;   // nur vorgegebene Züge
       q.answers.set(p.id, { uci: mv.from + mv.to + (mv.promotion || ''), san: mv.san, ts: Date.now() });
     }
     toPlayer(p); toTrainers();
@@ -248,10 +249,25 @@ function onTrainerMessage(ws, raw) {
         if (c.isGameOver()) return;
         Q.finished = false; Q.cancelled = false;
         const secs = Math.max(0, Math.min(3600, +m.seconds || 0));   // höchstens 60 Minuten
+        // Variante „Auswahl“: der Trainer gibt 2–8 Züge vor, die Spieler wählen einen davon
+        let options = null;
+        if (Array.isArray(m.options)) {
+          const seen = new Set();
+          options = [];
+          for (const u of m.options.slice(0, 8)) {
+            if (typeof u !== 'string' || seen.has(u)) continue;
+            try {
+              const mv = new Chess(c.fen()).move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined });
+              const uci = mv.from + mv.to + (mv.promotion || '');
+              if (!seen.has(uci)) { seen.add(uci); options.push({ uci, san: mv.san }); }
+            } catch { /* kein legaler Zug */ }
+          }
+          if (options.length < 2) { ws.send(JSON.stringify({ t: 'error', error: 'Für die Auswahl braucht es mindestens zwei gültige Züge.' })); return; }
+        }
         Q.question = {
           id: 'q' + (++Q.seq), fen: c.fen(), side: c.turn() === 'w' ? 'white' : 'black',
           deadline: secs ? Date.now() + secs * 1000 : null, status: 'open', answers: new Map(),
-          gameUci: typeof m.gameUci === 'string' ? m.gameUci : null, results: null,
+          gameUci: typeof m.gameUci === 'string' ? m.gameUci : null, results: null, options,
         };
         clearTimeout(closeTimer);
         if (secs) closeTimer = setTimeout(closeQuestion, secs * 1000 + 1200);

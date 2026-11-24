@@ -77,6 +77,9 @@ input:focus { outline: none; border-color: var(--green); }
 .cg-wrap coords.files coord:nth-child(even), .cg-wrap coords.ranks.black coord:nth-child(even) { color: var(--sq-dark); }
 .chosen { text-align: center; font-size: 15px; color: var(--muted); min-height: 1.3em; }
 .chosen b { color: var(--text); font-size: 20px; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opts button { padding: 14px 6px; font-size: 20px; font-weight: 800; border-radius: 12px; border: 2px solid var(--line); background: var(--btn); color: var(--text); cursor: pointer; }
+.opts button.on { border-color: var(--green); background: var(--dark); color: var(--light); }
 .big { font-size: 40px; font-weight: 800; text-align: center; margin: 4px 0; }
 .res { border-radius: 14px; padding: 18px; text-align: center; }
 .res.p2 { background: var(--r2-bg); color: var(--r2-fg); }
@@ -164,6 +167,7 @@ input:focus { outline: none; border-color: var(--green); }
       <div class="top"><span id="qSide">Weiß am Zug</span><span class="clock" id="qClock" hidden></span></div>
       <div id="board" class="cg-wrap"></div>
       <div class="chosen" id="qChosen">Tippe eine Figur an und dann das Zielfeld.</div>
+      <div class="opts" id="qOpts" hidden></div>
       <div class="row">
         <button class="btn" id="qDont">Weiß nicht</button>
         <button class="btn pri" id="qOk" disabled>Bestätigen</button>
@@ -434,16 +438,22 @@ function setupBoard(q, force) {
   $('#qOk').disabled = true;
   $('#qOk').textContent = 'Bestätigen';
   $('#qDont').textContent = 'Weiß nicht';
-  $('#qChosen').innerHTML = 'Tippe eine Figur an und dann das Zielfeld.';
+  const choice = Array.isArray(q.options) && q.options.length > 1;
+  $('#qChosen').innerHTML = choice ? 'Welcher Zug ist richtig? Tippe ihn an.' : 'Tippe eine Figur an und dann das Zielfeld.';
+  $('#qOpts').hidden = !choice;
+  $('#qOpts').innerHTML = choice ? q.options.map(o => `<button data-uci="${esc(o.uci)}">${esc(de(o.san))}</button>`).join('') : '';
   const chess = new Chess(q.fen);
   const cfg = {
     fen: q.fen, orientation: q.side, turnColor: q.side, coordinates: true, lastMove: undefined,
     movable: { free: false, color: q.side, dests: destsOf(chess), showDests: true, events: { after: onMove } },
     draggable: { enabled: true, showGhost: true }, premovable: { enabled: false },
-    highlight: { lastMove: true, check: true }, drawable: { enabled: false },
+    highlight: { lastMove: true, check: true }, drawable: { enabled: false, visible: true },
     animation: { duration: 150 }, addDimensionsCssVarsTo: $('#vQuestion'),
   };
+  // Auswahl: Brett nur ansehen, gezogen wird über die Knöpfe
+  if (choice) cfg.movable = { color: undefined, dests: new Map() };
   if (!cg) cg = Chessground($('#board'), cfg); else cg.set(cfg);
+  cg.setAutoShapes([]);
 }
 function onMove(orig, dest) {
   const chess = new Chess(boardFen);
@@ -478,6 +488,19 @@ function askPromotion(color) {
     $('#promo').hidden = false;
   });
 }
+// Auswahl-Knopf antippen: Zug vormerken und als Pfeil zeigen
+$('#qOpts').addEventListener('click', e => {
+  const b = e.target.closest('button[data-uci]');
+  if (!b || !state || state.phase !== 'question') return;
+  const o = state.question.options.find(x => x.uci === b.dataset.uci);
+  if (!o) return;
+  pending = { uci: o.uci, san: o.san };
+  for (const x of $('#qOpts').children) x.classList.toggle('on', x === b);
+  cg.setAutoShapes([{ orig: o.uci.slice(0, 2), dest: o.uci.slice(2, 4), brush: 'green' }]);
+  $('#qOk').disabled = false;
+  $('#qOk').textContent = de(o.san) + ' bestätigen';
+  startNudge();
+});
 $('#qOk').onclick = () => {
   if (!pending || !state || state.phase !== 'question') return;
   send({ t: 'answer', qid: state.question.id, uci: pending.uci });
@@ -485,7 +508,8 @@ $('#qOk').onclick = () => {
 };
 $('#qDont').onclick = () => {
   if (!state || state.phase !== 'question') return;
-  if (pending) { setupBoard(state.question, true); return; }   // „↶ Zurück“: Zug zurücknehmen, neu ziehen
+  // „↶ Zurück“: Zug zurücknehmen, neu ziehen (bei der Auswahl bleibt der Knopf „Weiß nicht“)
+  if (pending && !state.question.options) { setupBoard(state.question, true); return; }
   send({ t: 'answer', qid: state.question.id, dontKnow: true });
   editing = false; pending = null; stopNudge();
 };

@@ -43,7 +43,9 @@ Von Hand geht es auch: `SilentBoard-linux --installieren` bzw. `--entfernen`.
 
 Der Trainer wählt rechts über der Zugliste **Modus: Quiz** und klickt unter den Einstellungen „Raum öffnen“. Erst dann ist SilentBoard im WLAN erreichbar; vorher hört
 das Programm nur auf den eigenen Rechner. Die Spieler scannen den QR-Code auf dem Fernseher (Laptop und Handys im
-selben WLAN), der Trainer fragt Stellungen ab, die Engine bewertet jeden abgegebenen Zug:
+selben WLAN), der Trainer fragt Stellungen ab, die Engine bewertet jeden abgegebenen Zug. Wahlweise ziehen die Spieler frei auf
+dem Brett oder wählen aus Zügen, die der Trainer mit der rechten Maustaste als Pfeile einzeichnet (Variante
+„Auswahl“, mindestens zwei Züge, ein guter muss dabei sein):
 
 | Zug | Punkte |
 |---|---|
