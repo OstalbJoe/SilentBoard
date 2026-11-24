@@ -102,7 +102,7 @@ function playerState(p) {
   if (!q) return { ...base, phase: 'wait', cancelled: Q.cancelled, rounds: Q.history.length };
   const a = q.answers.get(p.id) || null;
   if (q.status === 'open' && q.paused) return { ...base, phase: 'paused', answer: a };
-  if (q.status === 'open') return { ...base, phase: 'question', question: { id: q.id, fen: q.fen, side: q.side, deadline: q.deadline, options: q.options }, answer: a };
+  if (q.status === 'open') return { ...base, phase: 'question', question: { id: q.id, fen: q.fen, side: q.side, deadline: q.deadline, options: q.options, showArrows: q.showArrows }, answer: a };
   if (q.status === 'closed') return { ...base, phase: 'closed', answer: a };
   const r = q.results && q.results.players[p.id];
   const res = q.results || {};
@@ -267,7 +267,7 @@ function onTrainerMessage(ws, raw) {
         Q.question = {
           id: 'q' + (++Q.seq), fen: c.fen(), side: c.turn() === 'w' ? 'white' : 'black',
           deadline: secs ? Date.now() + secs * 1000 : null, status: 'open', answers: new Map(),
-          gameUci: typeof m.gameUci === 'string' ? m.gameUci : null, results: null, options,
+          gameUci: typeof m.gameUci === 'string' ? m.gameUci : null, results: null, options, showArrows: !!(options && m.arrows),
         };
         clearTimeout(closeTimer);
         if (secs) closeTimer = setTimeout(closeQuestion, secs * 1000 + 1200);

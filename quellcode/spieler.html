@@ -439,7 +439,7 @@ function setupBoard(q, force) {
   $('#qOk').textContent = 'Bestätigen';
   $('#qDont').textContent = 'Weiß nicht';
   const choice = Array.isArray(q.options) && q.options.length > 1;
-  $('#qChosen').innerHTML = choice ? 'Welcher Zug ist richtig? Tippe ihn an.' : 'Tippe eine Figur an und dann das Zielfeld.';
+  $('#qChosen').innerHTML = choice ? 'Welcher Zug ist richtig? Tippe ihn an oder ziehe ihn auf dem Brett.' : 'Tippe eine Figur an und dann das Zielfeld.';
   $('#qOpts').hidden = !choice;
   $('#qOpts').innerHTML = choice ? q.options.map(o => `<button data-uci="${esc(o.uci)}">${esc(de(o.san))}</button>`).join('') : '';
   const chess = new Chess(q.fen);
@@ -450,12 +450,46 @@ function setupBoard(q, force) {
     highlight: { lastMove: true, check: true }, drawable: { enabled: false, visible: true },
     animation: { duration: 150 }, addDimensionsCssVarsTo: $('#vQuestion'),
   };
-  // Auswahl: Brett nur ansehen, gezogen wird über die Knöpfe
-  if (choice) cfg.movable = { color: undefined, dests: new Map() };
+  // Auswahl: auf dem Brett lassen sich nur die vorgegebenen Züge ziehen
+  if (choice) cfg.movable.dests = choiceDests(q);
   if (!cg) cg = Chessground($('#board'), cfg); else cg.set(cfg);
-  cg.setAutoShapes([]);
+  cg.setAutoShapes(choice ? choiceShapes(q, null) : []);
+}
+// Variante „Auswahl“: erlaubte Züge, Pfeile und Markierung des gewählten Knopfs
+function choiceDests(q) {
+  const d = new Map();
+  for (const o of q.options) { const f = o.uci.slice(0, 2), t = o.uci.slice(2, 4); if (!d.has(f)) d.set(f, []); if (!d.get(f).includes(t)) d.get(f).push(t); }
+  return d;
+}
+function choiceShapes(q, sel) {
+  const a = (u, brush) => ({ orig: u.slice(0, 2), dest: u.slice(2, 4), brush });
+  return (q.showArrows ? q.options.filter(o => o.uci !== sel).map(o => a(o.uci, 'paleBlue')) : []).concat(sel ? [a(sel, 'green')] : []);
+}
+function chooseOption(o, played) {
+  pending = { uci: o.uci, san: o.san };
+  for (const x of $('#qOpts').children) x.classList.toggle('on', x.dataset.uci === o.uci);
+  const q = state.question;
+  if (played) {
+    // auf dem Brett gezogen: Zug bleibt stehen, Pfeile weg
+    const c = new Chess(q.fen); c.move({ from: o.uci.slice(0, 2), to: o.uci.slice(2, 4), promotion: o.uci[4] || undefined });
+    cg.set({ fen: c.fen(), turnColor: q.side, lastMove: [o.uci.slice(0, 2), o.uci.slice(2, 4)], movable: { color: undefined, dests: new Map() } });
+    cg.setAutoShapes([]);
+  } else {
+    // Knopf angetippt: Ausgangsstellung, gewählter Zug als grüner Pfeil, Ziehen bleibt möglich
+    cg.set({ fen: q.fen, turnColor: q.side, lastMove: undefined, movable: { color: q.side, dests: choiceDests(q) } });
+    cg.setAutoShapes(choiceShapes(q, o.uci));
+  }
+  $('#qOk').disabled = false;
+  $('#qOk').textContent = de(o.san) + ' bestätigen';
+  startNudge();
 }
 function onMove(orig, dest) {
+  const q0 = state && state.question;
+  if (q0 && Array.isArray(q0.options) && q0.options.length > 1) {
+    const o = q0.options.find(x => x.uci.slice(0, 4) === orig + dest);
+    if (o) chooseOption(o, true); else setupBoard(q0, true);
+    return;
+  }
   const chess = new Chess(boardFen);
   const p = chess.get(orig);
   const finish = promo => {
@@ -493,13 +527,7 @@ $('#qOpts').addEventListener('click', e => {
   const b = e.target.closest('button[data-uci]');
   if (!b || !state || state.phase !== 'question') return;
   const o = state.question.options.find(x => x.uci === b.dataset.uci);
-  if (!o) return;
-  pending = { uci: o.uci, san: o.san };
-  for (const x of $('#qOpts').children) x.classList.toggle('on', x === b);
-  cg.setAutoShapes([{ orig: o.uci.slice(0, 2), dest: o.uci.slice(2, 4), brush: 'green' }]);
-  $('#qOk').disabled = false;
-  $('#qOk').textContent = de(o.san) + ' bestätigen';
-  startNudge();
+  if (o) chooseOption(o, false);
 });
 $('#qOk').onclick = () => {
   if (!pending || !state || state.phase !== 'question') return;

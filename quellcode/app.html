@@ -805,7 +805,7 @@ html.tv.fullscreen .tv-hint { opacity: 0; }
         Unter Windows fragt die Firewall beim ersten Mal nach: „Private Netzwerke“ erlauben.</li>
       <li>Spieler scannen den QR-Code und geben ihren Namen ein. Laptop und Handys müssen im selben WLAN sein.</li>
       <li>Zur gewünschten Stellung gehen und „Zug abfragen“ klicken. Die Spieler tippen ihren Zug und bestätigen ihn.</li>
-      <li>Variante „Auswahl“ (Umschalter über „Zug abfragen“): Mit der rechten Maustaste mindestens zwei Züge als Pfeile aufs Brett zeichnen und „Auswahl abfragen“ klicken. Die Spieler wählen dann einen dieser Züge. Ein guter Zug muss dabei sein – SilentBoard prüft das vorher mit der Engine.</li>
+      <li>Variante „Auswahl“ (Umschalter über „Zug abfragen“): Mit der rechten Maustaste mindestens zwei Züge als Pfeile aufs Brett zeichnen und „Auswahl abfragen“ klicken. Die Spieler wählen dann einen dieser Züge – per Knopf oder indem sie ihn auf dem Brett ziehen; unter ⚙ lässt sich einstellen, ob die Züge auf dem Handy als Pfeile erscheinen. Ein guter Zug muss dabei sein – SilentBoard prüft das vorher mit der Engine.</li>
       <li>„Pause“ hält die Uhr an und zeigt den QR-Code wieder auf dem Fernseher – z. B. wenn jemand rausgeflogen ist. „Weiter“ setzt mit der Restzeit fort, „+30 s“ gibt mehr Zeit.</li>
       <li>„Abbrechen (nicht werten)“ verwirft eine laufende Frage samt aller abgegebenen Züge – z. B. wenn du versehentlich dieselbe Stellung noch einmal abgefragt hast.</li>
       <li>„Eingabe schließen“ (oder die Zeit läuft ab) – die Engine bewertet alle Züge: 2 Punkte für einen guten Zug, 1 Punkt für einen etwas ungenauen Zug. Unter ⚙ lässt sich einstellen, ob nach Gewinnchance, nach Bauern oder nach beidem gewertet wird – bei „beidem“ muss ein Zug beide Grenzen einhalten.</li>
@@ -1189,7 +1189,7 @@ else {
     notation: 'de', engOn: true, engLines: 3,
     tvNames: true, tvTurn: true, tvLast: true, tvCoords: true, tvArrows: true,
     nextArrow: true, engArrow: true,
-    mode: 'analyse', quizSecs: 60, quizGood: 3, quizOk: 10, quizGoodCp: 0.5, quizOkCp: 1.5, quizMetric: 'both', quizTvNames: true, quizTvFont: 1.4, quizTimeUnit: 's', quizKind: 'frei',
+    mode: 'analyse', quizSecs: 60, quizGood: 3, quizOk: 10, quizGoodCp: 0.5, quizOkCp: 1.5, quizMetric: 'both', quizTvNames: true, quizTvFont: 1.4, quizTimeUnit: 's', quizKind: 'frei', quizChoiceArrows: true,
   };
   const settings = Object.assign({}, DEFAULTS, store.get('settings', {}));
   const saveSettings = () => store.set('settings', settings);
@@ -2420,6 +2420,7 @@ else {
       showMsg('', '');
       // feste Reihenfolge (nach Notation), damit die Zeichenreihenfolge nichts verrät
       msg.options = opts.sort((a, b) => a.san.localeCompare(b.san, 'de')).map(o => o.uci);
+      msg.arrows = settings.quizChoiceArrows;
       qsend(msg);
     }).catch(err => { console.error(err); QZ.checking = false; showMsg('Die Engine konnte die Züge nicht prüfen.', 'err'); renderQuiz(); });
   }
@@ -2476,6 +2477,7 @@ else {
         <h4>Frage</h4>
         <div class="srow"><span>Zeit pro Frage</span><span class="u" title="0 = ohne Zeitlimit, höchstens 60 Minuten">${timeInput()}
           <select data-qsel="quizTimeUnit"><option value="s"${min ? '' : ' selected'}>s</option><option value="min"${min ? ' selected' : ''}>min</option></select></span></div>
+        <label class="chk" title="Bei der Variante „Auswahl“ sehen die Spieler die vorgegebenen Züge als Pfeile auf dem Brett"><input type="checkbox" data-qopt="quizChoiceArrows" ${settings.quizChoiceArrows ? 'checked' : ''}> Auswahl: Züge als Pfeile auf dem Handy zeigen</label>
       </div>
       <div class="sgrp">
         <h4>Wertung</h4>
