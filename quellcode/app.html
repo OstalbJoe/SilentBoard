@@ -1180,7 +1180,7 @@ else {
     notation: 'de', engOn: true, engLines: 3,
     tvNames: true, tvTurn: true, tvLast: true, tvCoords: true, tvArrows: true,
     nextArrow: true, engArrow: true,
-    mode: 'analyse', quizSecs: 60, quizGood: 3, quizOk: 10, quizGoodCp: 0.5, quizOkCp: 1.5, quizMetric: 'both', quizTvNames: true, quizTvFont: 1.4,
+    mode: 'analyse', quizSecs: 60, quizGood: 3, quizOk: 10, quizGoodCp: 0.5, quizOkCp: 1.5, quizMetric: 'both', quizTvNames: true, quizTvFont: 1.4, quizTimeUnit: 's',
   };
   const settings = Object.assign({}, DEFAULTS, store.get('settings', {}));
   const saveSettings = () => store.set('settings', settings);
@@ -2402,11 +2402,15 @@ else {
   function settingsHtml(open) {
     const st = QZ.st, url = quizUrl(), addrs = (st && st.pool.addresses) || [];
     const wc = settings.quizMetric !== 'cp', cp = settings.quizMetric !== 'wc';
+    // Zeit wahlweise in Sekunden oder Minuten; gespeichert wird immer in Sekunden
+    const min = settings.quizTimeUnit === 'min';
+    const timeInput = () => `<input type="number" min="0" max="${min ? 60 : 3600}" step="${min ? 0.5 : 10}" data-set="quizTime" value="${min ? Math.round(settings.quizSecs / 30) / 2 : settings.quizSecs}">`;
     const num = (k, max, step) => `<input type="number" min="0" max="${max}" step="${step}" data-set="${k}" value="${settings[k]}">`;
     const thr = (label, kWc, kCp) => `<span>${label}</span>${wc ? `<span class="u">${num(kWc, kWc === 'quizGood' ? 50 : 80, 1)} %</span>` : ''}${cp ? `<span class="u">${num(kCp, 10, 0.1)}</span>` : ''}`;
     return `${open ? '<div class="t">Einstellungen</div>' : ''}<div class="sgrp">
         <h4>Frage</h4>
-        <div class="srow"><span>Zeit pro Frage</span><span class="u" title="0 = ohne Zeitlimit">${num('quizSecs', 600, 10)} s</span></div>
+        <div class="srow"><span>Zeit pro Frage</span><span class="u" title="0 = ohne Zeitlimit, höchstens 60 Minuten">${timeInput()}
+          <select data-qsel="quizTimeUnit"><option value="s"${min ? '' : ' selected'}>s</option><option value="min"${min ? ' selected' : ''}>min</option></select></span></div>
       </div>
       <div class="sgrp">
         <h4>Wertung</h4>
@@ -2598,6 +2602,11 @@ else {
       renderQuiz(); return;
     }
     if (!k) return;
+    if (k === 'quizTime') {
+      const v = +String(e.target.value).replace(',', '.') || 0;
+      settings.quizSecs = Math.max(0, Math.min(3600, Math.round(settings.quizTimeUnit === 'min' ? v * 60 : v)));
+      saveSettings(); return;
+    }
     const cp = k === 'quizGoodCp' || k === 'quizOkCp';
     settings[k] = Math.max(0, cp ? Math.round((+String(e.target.value).replace(',', '.') || 0) * 10) / 10 : Math.round(+e.target.value || 0));
     if (settings.quizOk < settings.quizGood) settings.quizOk = settings.quizGood;

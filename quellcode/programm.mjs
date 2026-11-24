@@ -247,7 +247,7 @@ function onTrainerMessage(ws, raw) {
         try { c = new Chess(String(m.fen)); } catch { return; }
         if (c.isGameOver()) return;
         Q.finished = false; Q.cancelled = false;
-        const secs = Math.max(0, Math.min(600, +m.seconds || 0));
+        const secs = Math.max(0, Math.min(3600, +m.seconds || 0));   // höchstens 60 Minuten
         Q.question = {
           id: 'q' + (++Q.seq), fen: c.fen(), side: c.turn() === 'w' ? 'white' : 'black',
           deadline: secs ? Date.now() + secs * 1000 : null, status: 'open', answers: new Map(),
