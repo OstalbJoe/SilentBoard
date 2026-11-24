@@ -208,7 +208,7 @@ input:focus { outline: none; border-color: var(--green); }
       <div class="top"><span id="solSide"></span></div>
       <div id="solBoard" class="cg-wrap"></div>
       <div class="legend" id="solLegend"></div>
-      <button class="btn pri" id="solBack">Zurück zu meinen Punkten</button>
+      <button class="btn pri" id="solBack">Zurück</button>
     </div>
   </section>
 
@@ -404,6 +404,8 @@ function showSolution(s) {
     drawable: { enabled: false, visible: true, shapes }, addDimensionsCssVarsTo: $('#vSolution'),
   };
   if (!solCg) solCg = Chessground($('#solBoard'), cfg); else solCg.set(cfg);
+  // Brett war beim Zurückblättern ausgeblendet: neu zeichnen, sonst sitzen die Pfeile falsch
+  solCg.redrawAll();
 }
 $('#solBtn').onclick = () => { if (state && state.solution) { solFor = state.solution.id; render(); } };
 $('#solBack').onclick = () => { solFor = null; render(); };

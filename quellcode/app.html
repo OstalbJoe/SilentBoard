@@ -537,6 +537,7 @@ html.tv.hide-cursor body, html.tv.hide-cursor body * { cursor: none !important; 
 .tv-full .podium { display: flex; align-items: flex-end; gap: 2vw; }
 .tv-full .rest { display: flex; gap: 4vw; align-items: flex-start; }
 .tv-full .rest table { min-width: 30vw; font-size: 3vh; }
+.tv-full .rest.tbl table { min-width: 34vw; font-size: 3.4vh; }
 .tv-full .rest tr.more td { color: #a9d4bc; border-bottom: 0; font-style: italic; }
 .tv-full .step { width: 18vw; text-align: center; }
 .tv-full .step .who { font-size: 3.6vh; font-weight: 800; margin-bottom: 1vh; }
@@ -1052,9 +1053,18 @@ if (IS_TV) {
     return `<h1>Endergebnis</h1><div class="podium">${podium}</div>${shown.length ? `<div class="rest">${cols}</div>` : ''}`;
   }
   function tableHtml(q) {
-    const rows = (q.rows || []).map(r => `<tr class="${r.rank === 1 && r.total > 0 ? 'top1' : ''}"><td class="r">${r.rank}.</td><td>${esc(r.name)}</td>
-      <td class="r">${r.total}${r.last != null ? ` <span class="plus">+${r.last}</span>` : ''}</td></tr>`).join('');
-    return `<h1>Tabelle</h1><table>${rows || '<tr><td>Noch keine Punkte</td></tr>'}</table>`;
+    // zwei Spalten mit je höchstens TABLE_ROWS Zeilen, der Rest als „… und n weitere“
+    const TABLE_ROWS = 10;
+    const all = q.rows || [];
+    if (!all.length) return '<h1>Tabelle</h1><table><tr><td>Noch keine Punkte</td></tr></table>';
+    const fits = all.length <= 2 * TABLE_ROWS;
+    const shown = fits ? all : all.slice(0, 2 * TABLE_ROWS - 1);
+    const row = r => `<tr class="${r.rank === 1 && r.total > 0 ? 'top1' : ''}"><td class="r">${r.rank}.</td><td>${esc(r.name)}</td>
+      <td class="r">${r.total}${r.last != null ? ` <span class="plus">+${r.last}</span>` : ''}</td></tr>`;
+    const half = Math.ceil(shown.length / 2);
+    const cols = (shown.length > TABLE_ROWS ? [shown.slice(0, half), shown.slice(half)] : [shown])
+      .map((c, i, a) => `<table>${c.map(row).join('')}${!fits && i === a.length - 1 ? `<tr class="more"><td></td><td colspan="2">… und ${all.length - shown.length} weitere</td></tr>` : ''}</table>`).join('');
+    return `<h1>Tabelle</h1><div class="rest tbl">${cols}</div>`;
   }
   function tickQuiz() {
     const el = document.getElementById('qzClock');
