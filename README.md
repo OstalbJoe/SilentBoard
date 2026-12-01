@@ -80,6 +80,10 @@ Voraussetzung: [Node.js](https://nodejs.org) ab Version 18.
     npm run build      # erzeugt dist/SilentBoard-linux und dist/SilentBoard-windows.exe
     npm start          # zum Entwickeln: startet SilentBoard direkt aus dem Quellcode
 
+Das SilentBoard-Icon trägt Bun nur unter Windows in die `.exe` ein. Die Programmdateien der Releases baut deshalb
+GitHub auf einem Windows-Rechner: Ein neuer Tag (`git tag -a v2.0.1 -m "…"` und `git push origin v2.0.1`) startet
+`.github/workflows/release.yml`, der beide Dateien baut und das Release mit der Tag-Beschreibung anlegt.
+
 | Pfad | Inhalt |
 |---|---|
 | `quellcode/app.html` | Trainer-Ansicht und Fernseher (HTML, CSS, JavaScript) |
@@ -87,6 +91,7 @@ Voraussetzung: [Node.js](https://nodejs.org) ab Version 18.
 | `quellcode/programm.mjs` | das Programm: lokaler Server, Raum für die Handys |
 | `quellcode/entry.js` | bündelt chessground, chess.js und den QR-Code-Erzeuger |
 | `quellcode/build.mjs` | baut die Seiten und die Programmdateien |
+| `.github/workflows/release.yml` | baut bei einem neuen Tag die Programmdateien und legt das Release an |
 | `logo/` | Logo (hell und dunkel) und App-Symbole (`npm run symbole`) – nicht unter der GPL, siehe `logo/LIZENZ.md` |
 | `werkzeuge/` | App-Symbole erzeugen |
 

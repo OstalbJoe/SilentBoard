@@ -1,0 +1,53 @@
+# SilentBoard – Copyright (C) 2026 ostalbweb.de
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Baut bei jedem neuen Tag (z. B. v2.0.1) beide Programmdateien und legt das Release mit ihnen an.
+# Gebaut wird unter Windows, weil Bun nur dort das SilentBoard-Icon in die .exe eintragen kann.
+# Den Release-Text liefert die Beschreibung des Tags (git tag -a … -m "…").
+# Von Hand starten (Actions → Release → Run workflow) ersetzt die Dateien eines vorhandenen Releases.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag, z. B. v2.0.1'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Pakete installieren
+        run: npm --prefix quellcode ci
+
+      - name: Programme bauen
+        shell: bash
+        run: SB_VERSION="${TAG#v}" npm --prefix quellcode run build
+
+      - name: Release anlegen oder Dateien ersetzen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/SilentBoard-linux dist/SilentBoard-windows.exe --clobber
+          else
+            gh release create "$TAG" dist/SilentBoard-linux dist/SilentBoard-windows.exe --title "SilentBoard ${TAG#v}" --notes-from-tag
+          fi

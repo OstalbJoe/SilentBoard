@@ -54,9 +54,18 @@ console.log('ok  Seiten:', (app.length / 1048576).toFixed(2), 'MB +', (spieler.l
 fs.rmSync('libs.js', { force: true }); // Zwischendatei aufräumen
 
 if (!process.argv.includes('--nur-seiten')) {
-  const bun = nm + '.bin/bun';
+  const bun = nm + 'bun/bin/bun.exe';   // heißt auf allen Systemen so
+  // Icon und Programmangaben für die Windows-Datei kann Bun nur unter Windows eintragen
+  // (das übernimmt der GitHub-Workflow .github/workflows/release.yml)
+  const version = (process.env.SB_VERSION || '2.0.0').replace(/^v/, '');
+  const winInfo = process.platform === 'win32' ? [
+    '--windows-icon=../logo/silentboard.ico', '--windows-title=SilentBoard', '--windows-publisher=ostalbweb.de',
+    '--windows-description=SilentBoard – Schachpartien im Training vorführen', '--windows-copyright=© 2026 ostalbweb.de',
+    `--windows-version=${version.split('.').concat(['0', '0', '0']).slice(0, 4).join('.')}`,
+  ] : [];
   for (const [target, file] of [['bun-linux-x64', 'SilentBoard-linux'], ['bun-windows-x64', 'SilentBoard-windows.exe']]) {
-    execFileSync(bun, ['build', 'programm.mjs', '--compile', '--minify', `--target=${target}`, `--outfile=${OUT}${file}`], { stdio: ['ignore', 'ignore', 'inherit'] });
+    const extra = target === 'bun-windows-x64' ? winInfo : [];
+    execFileSync(bun, ['build', 'programm.mjs', '--compile', '--minify', `--target=${target}`, ...extra, `--outfile=${OUT}${file}`], { stdio: ['ignore', 'ignore', 'inherit'] });
     console.log('ok ', file, (fs.statSync(OUT + file).size / 1048576).toFixed(0), 'MB');
   }
 }
