@@ -10,6 +10,7 @@
 // „Raum schließen“ beendet ihn wieder.
 
 import os from 'os';
+import dgram from 'dgram';
 import { Chess } from 'chess.js';
 import APP_HTML from '../dist/app.html' with { type: 'text' };
 import SPIELER_HTML from '../dist/spieler.html' with { type: 'text' };
@@ -50,14 +51,29 @@ function uniqueName(name, exceptId) {
   for (let i = 2; ; i++) if (!taken.has(`${name} ${i}`.toLowerCase())) return `${name} ${i}`;
 }
 
-// WLAN-Adressen dieses Rechners (virtuelle Netze von Docker & Co. ausgelassen)
+// WLAN-Adressen dieses Rechners (virtuelle Netze von Docker, VirtualBox, VMware, Hyper-V/WSL & Co. ausgelassen).
+// Unter Windows heißen die Adapter z. B. „WLAN“, „Ethernet“, aber auch „vEthernet (WSL)“ oder
+// „VirtualBox Host-Only Network“ – deren 192.168.x-Adressen erreicht kein Handy.
+const VIRTUAL = /^(docker|br-|veth|virbr|vmnet|vboxnet)|^lo\d*$|vEthernet|VirtualBox|VMware|Hyper-V|WSL|Loopback|Bluetooth|Npcap|TAP-|Tailscale|ZeroTier/i;
+let routeIp = null;   // Adresse, über die der Rechner ins Netz geht (bevorzugt für den QR-Code)
+function updateRouteIp() {
+  // UDP „verbinden“ schickt nichts ab, verrät aber die Adresse der aktiven Netzwerkkarte
+  try {
+    const sock = dgram.createSocket('udp4');
+    sock.on('error', () => { try { sock.close(); } catch { /* egal */ } });
+    sock.connect(53, '192.0.2.1', () => {
+      try { routeIp = sock.address().address; } catch { /* egal */ }
+      try { sock.close(); } catch { /* egal */ }
+    });
+  } catch { /* ohne Netz: dann eben nach Liste */ }
+}
 function lanAddresses() {
   const out = [];
   for (const [ifname, list] of Object.entries(os.networkInterfaces())) {
-    if (/^(docker|br-|veth|virbr|vmnet|vboxnet|lo)/i.test(ifname)) continue;
-    for (const a of list || []) if (a.family === 'IPv4' && !a.internal) out.push({ ifname, ip: a.address });
+    if (VIRTUAL.test(ifname)) continue;
+    for (const a of list || []) if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')) out.push({ ifname, ip: a.address });
   }
-  const rank = ip => (ip.startsWith('192.168.') ? 0 : ip.startsWith('10.') ? 1 : ip.startsWith('172.') ? 2 : 3);
+  const rank = ip => (ip === routeIp ? -1 : ip.startsWith('192.168.') ? 0 : ip.startsWith('10.') ? 1 : ip.startsWith('172.') ? 2 : 3);
   return out.sort((a, b) => rank(a.ip) - rank(b.ip));
 }
 
@@ -121,6 +137,7 @@ function broadcast() { toTrainers(); toAllPlayers(); }
 /* ------------------------------------------------------------------ */
 function openPool() {
   if (Q.pool) return;
+  updateRouteIp();
   Q.code = String(1000 + Math.floor(Math.random() * 9000));
   for (let port = LOCAL_PORT + 1; port < LOCAL_PORT + 40; port++) {
     try {
