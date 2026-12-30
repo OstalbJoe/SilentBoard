@@ -3066,6 +3066,7 @@ else {
   /* ------------------------------------------------------------------ */
   /* Größe                                                              */
   /* ------------------------------------------------------------------ */
+  let boardSize = 0, redrawTimer = 0;
   function layout() {
     const main = $('#pmain');
     const cs = getComputedStyle(main);
@@ -3075,15 +3076,25 @@ else {
     let size = Math.min(availH, availW, 1000);
     size = Math.max(240, Math.floor(size / 8) * 8);
     const b = $('#board');
+    const changed = size !== boardSize;
+    boardSize = size;
     b.style.width = b.style.height = size + 'px';
     $('#evalbar').style.height = size + 'px';
     $('#boardCol').style.width = (size + 20) + 'px';
     const tvSize = Math.max(112, Math.min(176, Math.floor(innerHeight / 5.2 / 8) * 8));
     const m = $('#miniBoard');
     m.style.width = m.style.height = tvSize + 'px';
+    // Neue Brettgröße: Bretter neu zeichnen, sonst können Pfeile nach der alten Größe sitzen.
+    // Beim Start sofort, beim Ziehen am Fensterrand erst, wenn die Größe feststeht.
+    if (changed) {
+      clearTimeout(redrawTimer);
+      redrawTimer = setTimeout(redrawBoards, 150);
+    }
   }
+  function redrawBoards() { clearTimeout(redrawTimer); cg.redrawAll(); mini.redrawAll(); }
   window.addEventListener('resize', layout);
   layout();
+  redrawBoards();
 
   /* ------------------------------------------------------------------ */
   /* Start                                                              */
